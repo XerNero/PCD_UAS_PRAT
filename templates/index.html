@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="id">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>PCD Web UAS</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+
+<body>
+  <header class="topbar">
+    <h1>PCD Web App — Pengolahan Citra (UAS)</h1>
+    <p>Pipeline berantai (hasil operasi bisa dilanjut) • Undo • Reset • Download</p>
+  </header>
+
+  <main class="grid">
+
+    <!-- ===================================================== -->
+    <!-- FITUR A. Input & Tampilan Dasar -->
+    <!-- A.1 Upload citra -->
+    <!-- A.2 Display original & current -->
+    <!-- ===================================================== -->
+    <section class="panel">
+      <h2>FITUR A. Input & Tampilan Dasar</h2>
+
+      <div class="row">
+        <input type="file" id="file1" accept="image/*,.tif,.tiff" />
+        <button id="btnResetPipeline" disabled>Reset Pipeline</button>
+      </div>
+
+      <div class="row small">
+        <span>Optional Image 2 (untuk FITUR F Operasi Nalar):</span>
+        <input type="file" id="file2" accept="image/*,.tif,.tiff" />
+      </div>
+
+      <!-- Preview Image 2 -->
+      <div class="row small" id="img2PreviewContainer" style="display: none;">
+        <div style="flex: 1;">
+          <h4 style="margin: 4px 0;">Image 2 Preview:</h4>
+          <img id="imgImage2"
+            style="max-height: 150px; max-width: 200px; border: 1px solid #334155; border-radius: 8px;" />
+        </div>
+      </div>
+
+      <div class="images">
+        <div>
+          <h3>Original</h3>
+          <img id="imgOriginal" />
+        </div>
+        <div>
+          <h3>Current / Processed</h3>
+          <img id="imgCurrent" />
+        </div>
+      </div>
+
+      <div class="row">
+        <button id="btnUndo" disabled>Undo</button>
+        <button id="btnDownload" disabled>Download PNG</button>
+      </div>
+
+      <div id="metaBox" class="meta"></div>
+
+      <hr />
+      <h3>History pipeline</h3>
+      <ol id="history"></ol>
+    </section>
+
+    <!-- ===================================================== -->
+    <!-- FITUR yang tersedia (Berkelompok sesuai rancangan) -->
+    <!-- ===================================================== -->
+    <section class="panel">
+      <h2>Daftar Fitur/Filter yang Tersedia</h2>
+
+      <!-- ================================================= -->
+      <!-- FITUR A. Input & Tampilan Dasar -->
+      <!-- A.3 Convert grayscale -->
+      <!-- A.4 Split RGB -->
+      <!-- ================================================= -->
+      <div class="feature-group">
+        <h3>FITUR A. Input & Tampilan Dasar</h3>
+        <button class="op" data-op="to_gray">A.3 Convert grayscale</button>
+        <button class="op" data-op="split_rgb">A.4 Split RGB (R,G,B + original)</button>
+      </div>
+
+      <!-- ================================================= -->
+      <!-- FITUR B. Image Enhancement -->
+      <!-- B.1 Invert -->
+      <!-- B.2 Kontras -->
+      <!-- B.3 Brightness -->
+      <!-- ================================================= -->
+      <div class="feature-group">
+        <h3>FITUR B. Image Enhancement</h3>
+
+        <button class="op" data-op="invert">B.1 Invert (negative)</button>
+
+        <div class="formline">
+          <label>Kontras factor</label>
+          <input id="contrastFactor" type="number" step="0.1" value="2.5" />
+          <button class="op" data-op="contrast">B.2 Apply Kontras</button>
+        </div>
+
+        <div class="formline">
+          <label>Brightness factor</label>
+          <input id="brightnessFactor" type="number" step="0.1" value="1.5" />
+          <button class="op" data-op="brightness">B.3 Apply Brightness</button>
+        </div>
+      </div>
+
+      <!-- ================================================= -->
+      <!-- FITUR C. Thresholding & Segmentasi Threshold -->
+      <!-- C.1 Manual -->
+      <!-- C.2 Otsu -->
+      <!-- C.3 Range -->
+      <!-- ================================================= -->
+      <div class="feature-group">
+        <h3>FITUR C. Thresholding & Segmentasi Threshold (Modul 7)</h3>
+
+        <div class="formline">
+          <label>T</label>
+          <input id="thrT" type="number" min="0" max="255" value="127" />
+          <label><input type="checkbox" id="thrInv" /> Invert</label>
+          <button class="op" data-op="threshold_manual">C.1 Threshold manual</button>
+        </div>
+
+        <div class="formline">
+          <button class="op" data-op="threshold_otsu">C.2 Threshold iteratif (Otsu)</button>
+        </div>
+
+        <div class="formline">
+          <label>Lower</label>
+          <input id="rangeLow" type="number" min="0" max="255" value="80" />
+          <label>Upper</label>
+          <input id="rangeUp" type="number" min="0" max="255" value="180" />
+          <button class="op" data-op="threshold_range">C.3 Threshold multilevel (Range)</button>
+        </div>
+      </div>
+
+      <!-- ================================================= -->
+      <!-- FITUR D. Filtering (k×k dari user) -->
+      <!-- D.1 Mean -->
+      <!-- D.2 Median -->
+      <!-- ================================================= -->
+      <div class="feature-group">
+        <h3>FITUR D. Filtering (k×k dari user)</h3>
+
+        <div class="formline">
+          <label>k</label>
+          <input id="fK" type="number" min="1" value="3" />
+          <button class="op" data-op="mean">D.1 Mean filter</button>
+          <button class="op" data-op="median">D.2 Median filter</button>
+        </div>
+
+        <p class="hint small">Median otomatis jadi ganjil jika input genap.</p>
+      </div>
+
+      <!-- ================================================= -->
+      <!-- FITUR E. Noise (gaya modul) -->
+      <!-- E.1 Gaussian -->
+      <!-- E.2 Salt & Pepper -->
+      <!-- E.3 Poisson -->
+      <!-- ================================================= -->
+      <div class="feature-group">
+        <h3>FITUR E. Noise (gaya modul)</h3>
+
+        <div class="formline">
+          <label>Jenis</label>
+          <select id="noiseKind">
+            <option value="gaussian">E.1 Gaussian</option>
+            <option value="saltpepper">E.2 Salt & Pepper</option>
+            <option value="poisson">E.3 Poisson</option>
+          </select>
+        </div>
+
+        <div class="formline">
+          <label>Param 1</label><input id="nP1" type="number" step="0.1" value="0" />
+          <label>Param 2</label><input id="nP2" type="number" step="0.1" value="50" />
+          <button class="op" data-op="noise">Apply Noise</button>
+        </div>
+
+        <p class="hint small">
+          Gaussian: (mean,std_dev) | SaltPepper: (prob) pakai Param1 | Poisson: (peak) pakai Param1
+        </p>
+      </div>
+
+      <!-- ================================================= -->
+      <!-- FITUR F. Operasi Nalar -->
+      <!-- NOT/AND/OR/XOR/NAND/NOR -->
+      <!-- ================================================= -->
+      <div class="feature-group">
+        <h3>FITUR F. Operasi Nalar (bitwise ~ & | ^)</h3>
+
+        <div class="formline">
+          <label>Jenis</label>
+          <select id="logicKind">
+            <option value="not">NOT</option>
+            <option value="and">AND</option>
+            <option value="or">OR</option>
+            <option value="xor">XOR</option>
+            <option value="nand">NAND</option>
+            <option value="nor">NOR</option>
+          </select>
+          <button class="op" data-op="logic">Apply Logic</button>
+        </div>
+
+        <p class="hint small">Jika Image2 kosong, operasi memakai citra yang sama.</p>
+      </div>
+
+      <!-- ================================================= -->
+      <!-- FITUR G. Image Analysis -->
+      <!-- Edge / Boundary / Region -->
+      <!-- ================================================= -->
+      <div class="feature-group">
+        <h3>FITUR G. Image Analysis</h3>
+
+        <div class="formline">
+          <label>Edge</label>
+          <select id="edgeMethod">
+            <option value="canny">G.1 Canny</option>
+            <option value="sobel">G.1 Sobel</option>
+            <option value="prewitt">G.1 Prewitt</option>
+            <option value="roberts">G.1 Roberts</option>
+            <option value="log">G.1 LoG</option>
+          </select>
+          <button class="op" data-op="edge">Apply Edge</button>
+        </div>
+
+        <div class="formline">
+          <label>T</label>
+          <input id="arT" type="number" min="0" max="255" value="127" />
+          <button class="op" data-op="boundary">G.2 Boundary (Contours)</button>
+          <button class="op" data-op="region">G.3 Region (Connected Components)</button>
+        </div>
+      </div>
+
+      <!-- ================================================= -->
+      <!-- FITUR H. Morfologi (k×k & iter dari user) -->
+      <!-- Dilasi/Erosi/Opening/Closing/Region Filling -->
+      <!-- ================================================= -->
+      <div class="feature-group">
+        <h3>FITUR H. Morfologi (k×k & iter dari user)</h3>
+
+        <div class="formline">
+          <label>k</label><input id="mK" type="number" min="1" value="5" />
+          <label>iter</label><input id="mIter" type="number" min="1" value="1" />
+          <label>t (biner)</label><input id="mTbin" type="number" min="0" max="255" value="70" />
+
+          <select id="mKind">
+            <option value="dilate">H.1 Dilasi</option>
+            <option value="erode">H.2 Erosi</option>
+            <option value="open">H.3 Opening</option>
+            <option value="close">H.4 Closing</option>
+          </select>
+          <button class="op" data-op="morph">Apply Morfologi</button>
+        </div>
+
+        <div class="formline">
+          <label>Region Fill T</label>
+          <input id="rfT" type="number" min="0" max="255" value="100" />
+          <button class="op" data-op="region_fill">H.5 Region filling (floodFill)</button>
+        </div>
+      </div>
+
+    </section>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+
+</html>
